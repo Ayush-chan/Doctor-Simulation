@@ -1,4 +1,4 @@
-# 🏥 ER Shift
+# 🏥 Doctor Simulation (ER Shift)
 
 **Can you survive the night shift?**
 

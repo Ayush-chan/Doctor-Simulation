@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ER Shift</title>
+<style>
+:root{color-scheme:light;--bg:#e3f2ef;--card:#fff;--ink:#12343b;--soft:#52737a;--line:#bfddd8;--teal:#087f73;--on:#fff;--red:#c62839;--mon:#0d2b30}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c1f23;--card:#143036;--ink:#e6f4f1;--soft:#9dbfc0;--line:#2a515a;--teal:#4fd1bd;--on:#06231f;--red:#ff7b86;--mon:#06171a}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS",system-ui,sans-serif;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+main{max-width:680px;margin:0 auto;padding:14px 0 30px}
+h1{font-size:3rem;line-height:1}h2{font-size:1.3rem}h3{font-size:1rem;margin-bottom:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button:disabled{cursor:default;border-style:dashed}
+.go{background:var(--teal);border-color:var(--teal);color:var(--on);font-weight:700;text-align:center}
+.wide{width:100%;margin-top:8px}
+.list{display:grid;gap:8px}
+.ans{display:block;color:var(--soft);margin-top:4px}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.face{font-size:3rem}
+.bad{color:var(--red)}
+.top{position:sticky;top:env(safe-area-inset-top);z-index:2;padding:10px 16px}
+.dx{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom))}
+.hide{filter:blur(3px);user-select:none}
+.flip{animation:flip .35s}@keyframes flip{from{transform:rotateX(90deg)}}
+.clue{border:2px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px}
+.gold{border-color:#d69e00;background:#ffc40026}
+.muted{color:var(--soft);font-size:.9rem}
+.modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;overflow:auto;z-index:5}
+.modal .card{width:min(440px,100%)}
+.shake{animation:s .5s}@keyframes s{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.bit{position:fixed;top:-12px;width:9px;height:14px;animation:f 2s ease-in forwards;pointer-events:none}@keyframes f{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.shake,.flip,.bit{animation:none;display:block}.bit{display:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const Q=(q,a)=>({q,a}),T=(name,cost,result,useful=false)=>({name,cost,result,useful});
+const C=(id,name,age,sex,job,avatar,quote,complaint,v,questions,exam,tests,options,clues)=>({id,name,age,sex,job,avatar,quote,complaint,vitals:{temp:v[0],hr:v[1],bp:v[2],rr:v[3],spo2:v[4]},questions,exam,tests,options,answer:options[0],clues});
+// The first option is the correct one; options are shuffled on screen. temp is in °C.
+const CASES=[
+C(1,"Arjun",22,"M","Student","🧑‍🎓","Doctor, my stomach is killing me!","Abdominal pain since last night",[38.1,102,"122/78",18,98],
+[Q("Did the pain move anywhere?","It started near my belly button, now it’s down here on the right."),Q("How is your appetite?","Gone. I even refused biryani."),Q("Any nausea or vomiting?","Nauseous, vomited once after the pain began."),Q("Any burning while peeing?","No, that’s fine.")],
+"Tender in the right lower abdomen at McBurney’s point, worse on releasing pressure.",
+[T("CBC",5,"WBC 14,000/µL (raised)",true),T("Ultrasound abdomen",10,"Inflamed, non-compressible appendix",true),T("Urine routine",4,"Normal"),T("ECG",6,"Normal")],
+["Acute appendicitis","Gastritis","Kidney stone","Food poisoning"],["Pain moved from the navel to the right lower abdomen","McBurney’s point tenderness with mild fever","High WBC and inflamed appendix on ultrasound"]),
+C(2,"Priya",28,"F","Teacher","👩‍🏫","Every bone in my body hurts, doctor.","High fever for 3 days (monsoon season)",[39.5,104,"108/72",20,98],
+[Q("Any pain around the eyes?","Yes, right behind them. Worse when I look around."),Q("Any rash?","A red rash appeared on my arms today."),Q("Mosquitoes nearby?","Lots. Water collects outside our school."),Q("Chills in cycles?","No, the fever just stays high.")],
+"Flushed skin with a blanching rash. No neck stiffness. Chest clear.",
+[T("CBC",5,"Platelets 60,000/µL (low), WBC low",true),T("NS1 antigen",10,"Positive",true),T("Peripheral smear",6,"No malarial parasites"),T("Chest X-ray",8,"Normal")],
+["Dengue fever","Malaria","Typhoid fever","Viral flu"],["Pain behind the eyes, severe body ache and rash","Low platelets","NS1 antigen positive"]),
+C(3,"Ramesh",30,"M","Construction worker","👷","First I shiver like it’s Shimla, then I sweat buckets.","Fever that comes and goes",[39.2,110,"112/74",20,98],
+[Q("What is the pattern?","Roughly every other day: chills, high fever, then sweating."),Q("Where do you sleep?","At the site, near stagnant water. No net."),Q("Any burning while peeing?","No."),Q("Any rash or eye pain?","No, nothing like that.")],
+"Looks pale and tired. Spleen mildly enlarged.",
+[T("Peripheral smear",6,"Plasmodium vivax seen",true),T("CBC",5,"Mild anaemia, platelets slightly low"),T("NS1 antigen",10,"Negative"),T("Urine routine",4,"Normal")],
+["Malaria (P. vivax)","Dengue fever","Typhoid fever","Urinary tract infection"],["Chills, fever and sweating in cycles","Enlarged spleen","P. vivax on blood smear"]),
+C(4,"Kabir",19,"M","Hostel student","🧑","The mess food was bad, so I switched to roadside chaat…","Fever slowly rising for a week",[39.0,82,"110/70",18,98],
+[Q("How did the fever start?","Mild at first, a bit higher each day."),Q("What do you eat and drink?","Street food and unfiltered water, mostly."),Q("How are your bowels?","Constipated for days."),Q("Any headache?","A dull one that won’t leave.")],
+"Coated tongue, mild abdominal tenderness. Pulse is slow for this temperature.",
+[T("Blood culture",10,"Salmonella Typhi grown (fast-forwarded: really takes days)",true),T("CBC",5,"WBC low-normal"),T("Peripheral smear",6,"No parasites"),T("NS1 antigen",10,"Negative")],
+["Typhoid fever","Dengue fever","Malaria","Gastritis"],["Step-ladder fever over a week","Relatively slow pulse for the fever","Salmonella Typhi in blood culture"]),
+C(5,"Mr. Sharma",58,"M","Shopkeeper","👨‍🦳","It’s like an elephant is sitting on my chest!","Crushing chest pain for 3 hours",[36.9,112,"150/95",22,95],
+[Q("Does the pain travel?","Into my left arm and jaw."),Q("Any medical history?","Diabetes, and I smoke a pack a day."),Q("Anything else?","I’m drenched in sweat and feel sick."),Q("Worse on pressing the chest?","No, pressing makes no difference.")],
+"Pale, sweating, anxious. No chest wall tenderness.",
+[T("ECG",6,"ST elevation in leads II, III and aVF",true),T("Troponin",10,"Raised",true),T("Chest X-ray",8,"No acute abnormality"),T("CBC",5,"Normal")],
+["Heart attack (STEMI)","Acidity / GERD","Panic attack","Muscle strain"],["Crushing pain spreading to arm and jaw, with sweating","Smoker with diabetes","ST elevation and raised troponin"]),
+C(6,"Mr. Iyer",45,"M","Bank manager","👨‍💼","I visit the washroom more than my cash counter.","Tiredness and frequent urination for 2 months",[36.8,80,"134/86",16,98],
+[Q("How thirsty are you?","Always. Litres of water a day."),Q("Any weight change?","Lost 5 kg without trying."),Q("Do cuts heal normally?","A cut on my foot is still there after weeks."),Q("Burning while peeing?","No burning.")],
+"Slow-healing cut on the foot. Darkened skin on the neck.",
+[T("Fasting blood sugar",5,"180 mg/dL (high)",true),T("HbA1c",8,"8.2% (high)",true),T("TSH",8,"Normal"),T("CBC",5,"Normal")],
+["Type 2 diabetes","Hypothyroidism","Urinary tract infection","Anaemia"],["Thirst, frequent urination and weight loss","Slow-healing wound","High fasting sugar and HbA1c"]),
+C(7,"Sneha",19,"F","College student","👩‍🎓","Two flights of stairs and I’m done for the day.","Tiredness and breathlessness on exertion",[36.7,104,"104/68",18,99],
+[Q("How are your periods?","Very heavy, for about a year."),Q("What is your diet?","Vegetarian, and I skip meals often."),Q("Feeling cold or gaining weight?","Not really."),Q("How is your mood?","Fine, just exhausted.")],
+"Pale inner eyelids and nails. Spoon-shaped nails.",
+[T("CBC",5,"Hb 8.5 g/dL, low MCV (small red cells)",true),T("Serum ferritin",8,"Low",true),T("TSH",8,"Normal"),T("Fasting blood sugar",5,"90 mg/dL (normal)")],
+["Iron deficiency anaemia","Hypothyroidism","Depression","Diabetes"],["Heavy periods and low iron intake","Pallor and spoon-shaped nails","Low Hb, low MCV, low ferritin"]),
+C(8,"Meena",35,"F","Homemaker","👩","I wear a sweater in May. Something is off.","Weight gain and fatigue for 6 months",[36.1,56,"126/84",14,98],
+[Q("Any weight change?","Up 7 kg, eating the same."),Q("Hot or cold?","Always cold."),Q("Bowels and skin?","Constipated, and my skin is so dry."),Q("Very thirsty?","No.")],
+"Dry skin, puffy face, slow ankle reflexes.",
+[T("TSH",8,"12 mIU/L (high)",true),T("Free T4",8,"Low",true),T("CBC",5,"Normal"),T("Fasting blood sugar",5,"92 mg/dL (normal)")],
+["Hypothyroidism","Anaemia","Depression","Diabetes"],["Cold intolerance, weight gain, constipation","Dry skin and slow pulse","High TSH with low free T4"]),
+C(9,"Harpal Singh",65,"M","Retired farmer","👴","This cough won’t let me or my neighbours sleep.","Cough, fever and breathlessness for 4 days",[38.8,108,"118/76",28,92],
+[Q("Any sputum?","Thick and yellow."),Q("Chest pain?","On the right, when I breathe deep."),Q("Weeks of cough or night sweats?","No, only four days."),Q("Swollen feet or trouble lying flat?","No.")],
+"Crackles in the right lower chest, dull to percussion.",
+[T("Chest X-ray",8,"Right lower lobe consolidation",true),T("CBC",5,"WBC 16,000/µL (raised)",true),T("ECG",6,"Fast heart rate, otherwise normal"),T("Sputum AFB (TB)",10,"Negative")],
+["Pneumonia","Asthma","Tuberculosis","Heart failure"],["Short history of fever with yellow sputum","Crackles and low SpO2","Consolidation on chest X-ray"]),
+C(10,"Ananya",24,"F","Software engineer","👩‍💻","It burns when I pee, and I have a deploy at 6.","Burning and frequent urination for 2 days",[37.0,84,"116/74",16,99],
+[Q("How often are you going?","Every half hour, in tiny amounts."),Q("Any back or flank pain?","No, only low in the belly."),Q("Any fever or chills?","None."),Q("Very thirsty or losing weight?","No.")],
+"Mild tenderness above the pubic bone. No flank tenderness.",
+[T("Urine routine",4,"Nitrites and white cells positive",true),T("Ultrasound abdomen",10,"Normal, no stones"),T("CBC",5,"Normal"),T("Fasting blood sugar",5,"88 mg/dL (normal)")],
+["Urinary tract infection","Kidney stone","Appendicitis","Diabetes"],["Burning and frequency without fever","No flank pain","Urine positive for nitrites and white cells"])
+];
+const META=[
+["Doctor, my stomach’s been hurting since last night.","Examine the abdomen",["q0","x"],"pain moving to the right side + tenderness on exam"],
+["Doctor, I’ve had a high fever for 3 days and every bone hurts.","Examine skin, neck and chest",["q0","NS1 antigen"],"pain behind the eyes + a positive NS1 test"],
+["First I shiver like it’s Shimla, then I get fever and sweat buckets.","Examine the abdomen",["q0","Peripheral smear"],"fever in cycles + parasites on the smear"],
+["Doctor, I’ve had a fever all week and it keeps getting worse.","Examine tongue, pulse and abdomen",["q0","Blood culture"],"step-ladder fever + the blood culture"],
+["It’s like an elephant is sitting on my chest, for 3 hours now!","Examine the chest",["q0","ECG"],"pain spreading to arm and jaw + the ECG"],
+["Doctor, I’m always tired and I visit the washroom more than my cash counter.","Examine skin and feet",["q0","Fasting blood sugar"],"constant thirst + high fasting sugar"],
+["Doctor, two flights of stairs and I’m breathless and done for the day.","Examine eyes and nails",["q0","CBC"],"heavy periods + low Hb with small red cells"],
+["Doctor, I’m tired all the time and gaining weight. Something is off.","Examine skin, face and reflexes",["q1","TSH"],"always feeling cold + a high TSH"],
+["This cough and fever won’t let me or my neighbours sleep.","Examine the chest",["q0","x","Chest X-ray"],"yellow sputum + crackles + consolidation on X-ray"],
+["It burns when I pee, and I have a deploy at 6.","Examine the abdomen and flanks",["q1","Urine routine"],"no flank pain + a positive urine test"]];
+const BASIC=["CBC","Urine routine","Fasting blood sugar"];
+CASES.forEach((c,i)=>{const [quote,exam,keys,tip]=META[i],v=c.vitals,[sys,dia]=v.bp.split("/").map(Number);
+const red=(text,bad)=>bad?`<b class="bad">${text} ⚠</b>`:text;
+const clue=(type,icon,label,answer,cost,id)=>({type,icon,label,answer,cost,key:keys.includes(id)});
+c.why=c.clues;c.quote=quote;c.tip=tip;
+c.clues=[...c.questions.map((x,j)=>clue("history","💬",x.q,`“${x.a}”`,5,"q"+j)),
+clue("vitals","🌡️","Check vitals",[red(`Temp ${v.temp}°C`,v.temp>=38||v.temp<36.2),red(`HR ${v.hr}`,v.hr>100||v.hr<60),red(`BP ${v.bp}`,sys>=140||dia>=90||sys<90),red(`RR ${v.rr}`,v.rr>20),red(`SpO2 ${v.spo2}%`,v.spo2<95)].join(" · "),5,"v"),
+clue("exam","🩺",exam,c.exam,8,"x"),
+...c.tests.map(x=>clue("test","🧪","Order "+x.name,x.result,BASIC.includes(x.name)?10:15,x.name))]});
+const $=s=>document.querySelector(s),app=$("#app");
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let pool=[],shift,n,total,right,streak,p,spent,used,end,tick,opts;
+const sharp=k=>k<=2?[60,"🦅 Sharp Eye!"]:k<=4?[30,"🧠 Smart Doctor"]:k<=6?[10,"👍 Solid Work"]:[0,"📋 Thorough"];
+const worth=()=>Math.max(10,100-spent+sharp(used.length)[0]+Math.floor(left()/3));
+const note='<p class="muted">For education and fun only. Not medical advice.</p>';
+
+function home(){app.innerHTML=`<div class="card"><div class="face">🏥</div><h1>ER Shift</h1><p>Can you survive the night shift?</p><button class="go wide" onclick="start()">Start Shift</button><button class="wide" style="text-align:center" onclick="help()">How to Play</button></div>${note}`}
+function modal(html){closeModal();const m=document.createElement("div");m.className="modal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.innerHTML=`<div class="card list">${html}</div>`;document.body.append(m);m.querySelector("button").focus()}
+function closeModal(){$(".modal")?.remove()}
+function help(){modal(`<h2>How to play</h2><p>See 5 patients, 90 seconds each. Each starts at 100 points.</p><p>Only the opening line is free. Questions and vitals cost 5, the exam 8, basic tests 10, advanced tests 15. Diagnose any time: fewer clues earn a bigger bonus, plus 1 point per 3 seconds left. A wrong answer costs 20.</p><button class="go" onclick="closeModal()">Got it</button>`)}
+function start(){if(pool.length<5)pool=shuffle(CASES);shift=pool.splice(0,5);n=total=right=streak=0;patient()}
+
+function patient(){
+p=shift[n];spent=0;used=[];opts=shuffle(p.options);
+const order=[...p.clues.filter(c=>c.type!=="test"),...shuffle(p.clues.filter(c=>c.type==="test"))];
+app.innerHTML=`<div class="card top"><div class="row"><span>Patient ${n+1}/5</span><span>Score ${total}</span><span>${streak>=3?"🔥 On fire! ":""}Streak ${streak}</span><b>⏱ <span id="clock">90</span>s</b></div><div class="row"><span>Clues used: <b id="used">0</b></span><span>Points if correct now: <b id="worth"></b></span></div><div class="bar"><i id="time"></i></div></div>
+<div class="card"><div class="row" style="justify-content:flex-start"><span class="face">${p.avatar}</span><div><h2>${p.name}</h2><span class="muted">${p.age} years, ${p.sex}, ${p.job}</span></div><span class="face" id="mood" title="Patient mood" style="margin-left:auto">🙂</span></div><p>“${p.quote}”</p></div>
+<div class="list">${order.map(c=>`<button onclick="reveal(this,${p.clues.indexOf(c)})"><b>${c.icon} ${c.label}</b> <span class="muted">−${c.cost}</span><span class="ans hide">???</span></button>`).join("")}</div>
+<button class="go wide dx" onclick="diagnose()">Diagnose</button>`;
+scrollTo(0,0);end=Date.now()+90000;clearInterval(tick);tick=setInterval(clock,200);clock()}
+
+function left(){return Math.max(0,Math.ceil((end-Date.now())/1000))}
+function clock(){const t=left();$("#clock").textContent=t;$("#worth").textContent=worth();$("#time").style.width=t/.9+"%";$("#time").style.background=t<=20?"var(--red)":"";$("#mood").textContent=t>60?"🙂":t>40?"😐":t>20?"😟":"😫";if(!t)finish(null)}
+function reveal(b,i){if(left()<=0)return;const c=p.clues[i];spent+=c.cost;used.push(c);b.disabled=true;b.classList.add("flip");const a=b.querySelector(".ans");a.classList.remove("hide");a.innerHTML=c.answer;$("#used").textContent=used.length;$("#worth").textContent=worth()}
+function diagnose(){modal(`<h2>Your diagnosis?</h2>${opts.map((o,i)=>`<button onclick="finish(${i})">${o}</button>`).join("")}<button class="go" onclick="closeModal()">Go back</button>`)}
+
+function finish(i){
+clearInterval(tick);closeModal();const t=left(),out=i===null||t<=0,ok=!out&&opts[i]===p.answer;
+const [extra,label]=sharp(used.length),bonus=Math.floor(t/3),pts=ok?worth():out?0:-20;total+=pts;right+=ok;streak=ok?streak+1:0;
+const keys=p.clues.filter(c=>c.key),row=c=>`<div class="clue ${c.key?"gold":""}"><b>${c.icon} ${c.label}</b>${c.key?" ★":""}${used.includes(c)?"":" <i>(not asked)</i>"}<span class="ans">${c.answer}</span></div>`;
+app.innerHTML=`<div class="card ${ok?"":"shake"}"><h2>${ok?"✅ Correct!":out?"⏰ Time’s up":"❌ Not quite"}</h2><p>${p.avatar} “${ok?"Thank you, doctor! I feel better already knowing.":out?"I’ll come back in the morning…":"Umm, doctor, are you sure? Maybe ask your senior."}”</p><p><b>Diagnosis: ${p.answer}</b></p>${ok?`<h3>${label}</h3>`:""}${streak>=3?"<p>🔥 On fire!</p>":""}</div>
+<div class="card"><h3>Points: ${pts}</h3><p>${ok?`100 − ${spent} for clues + ${extra} bonus + ${bonus} time${100-spent+extra+bonus<10?", raised to the minimum of 10":""}`:out?"Patient sent home.":"Wrong diagnosis."}</p></div>
+<div class="card"><h3>What gave it away</h3><ul style="padding-left:20px">${p.why.map(c=>`<li>${c}</li>`).join("")}</ul><p>You could have solved this with just ${keys.length} clues: <b>${p.tip}</b>.</p></div>
+<div class="card"><h3>Your clues (${used.length}) and the key ones ★</h3>${p.clues.filter(c=>c.key||used.includes(c)).map(row).join("")}</div>
+<button class="go wide" onclick="next()">${n<4?"Next Patient":"End Shift"}</button>${note}`;
+scrollTo(0,0);if(ok)confetti()}
+function next(){if(++n<5)return patient();const rank=total>=650?"🏆 Chief of Medicine":total>=450?"🧑‍⚕️ Senior Resident":total>=250?"👨‍⚕️ Resident":"🩺 Intern";
+app.innerHTML=`<div class="card"><h2>Shift over</h2><h1>${total}</h1><p>${right} of 5 correct</p><h2>${rank}</h2><button class="go wide" onclick="start()">Play Again</button></div>${note}`}
+function confetti(){for(let i=0;i<60;i++){const e=document.createElement("i");e.className="bit";e.style.cssText=`left:${Math.random()*100}vw;background:hsl(${i*47},80%,55%);animation-delay:${Math.random()*.5}s`;document.body.append(e);setTimeout(()=>e.remove(),2600)}}
+home();
+</script>
+</body>
+</html>
